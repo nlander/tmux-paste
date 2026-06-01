@@ -1,0 +1,9 @@
+load("@rules_haskell//haskell:defs.bzl", "haskell_binary")
+
+haskell_binary(
+    name = "copy_script",
+    srcs = ["Main.hs"],
+    deps = [
+	"@streamly//:streamly",
+    ],
+)

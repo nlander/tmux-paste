@@ -1,0 +1,2 @@
+common --enable_workspace
+build --host_platform=@rules_nixpkgs_core//platforms:host
