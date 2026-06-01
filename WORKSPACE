@@ -1,4 +1,4 @@
-workspace(name = "copy_script")
+workspace(name = "tmux_paste")
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
@@ -19,21 +19,30 @@ http_archive(
 load("@io_tweag_rules_nixpkgs//nixpkgs:repositories.bzl", "rules_nixpkgs_dependencies")
 rules_nixpkgs_dependencies()
 
-load("@io_tweag_rules_nixpkgs//nixpkgs:nixpkgs.bzl", "nixpkgs_local_repository", "nixpkgs_package", "nixpkgs_cc_configure")
+load("@io_tweag_rules_nixpkgs//nixpkgs:nixpkgs.bzl", "nixpkgs_git_repository", "nixpkgs_cc_configure", "nixpkgs_package")
 
-http_archive(
-    name = "nixpkgs_source",
-    url = "https://github.com/nixos/nixpkgs/archive/refs/tags/24.11.tar.gz",
-)
-
-nixpkgs_local_repository(
+nixpkgs_git_repository(
     name = "nixpkgs",
-    nix_file_content = """
-        import @nixpkgs_source@ {}
-    """,
+    remote = "https://github.com/nixos/nixpkgs",
+    revision = "8b27c1239e5c421a2bbc2c65d52e4a6fbf2ff296",
 )
 
 nixpkgs_cc_configure(repository = "@nixpkgs")
+
+# Fetch Python from Nixpkgs hermetically
+nixpkgs_package(
+    name = "nix_python3",
+    repository = "@nixpkgs",
+    attribute_path = "python3",
+    build_file_content = """
+exports_files(["bin/python3"])
+filegroup(
+    name = "files",
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)
+""",
+)
 
 http_archive(
     name = "rules_haskell",
@@ -45,25 +54,16 @@ load("@rules_haskell//haskell:repositories.bzl", "rules_haskell_dependencies")
 rules_haskell_dependencies()
 
 load("@rules_haskell//haskell:nixpkgs.bzl", "haskell_register_ghc_nixpkgs")
-haskell_register_ghc_nixpkgs(
-    version = "9.6.7",
-    repository = "@nixpkgs",
-    attribute_path = "haskell.compiler.ghc96",
-)
 
-nixpkgs_package(
-    name = "streamly",
+haskell_register_ghc_nixpkgs(
+    name = "haskell_toolchain",
+    version = "9.6.6",
+    nix_file = "//:haskell_libraries.nix",
     repository = "@nixpkgs",
-    nix_file_content = "import @nixpkgs_source@ {}",
-    attribute_path = "haskell.packages.ghc96.streamly",
-    build_file_content = """
-load("@rules_haskell//haskell:defs.bzl", "haskell_import")
-haskell_import(
-    name = "streamly",
-    visibility = ["//visibility:public"],
-)
-    """,
 )
 
 load("@rules_sh//sh:posix.bzl", "sh_posix_configure")
 sh_posix_configure()
+
+# Register the Python toolchain defined in our root BUILD file
+register_toolchains("//:python_toolchain")

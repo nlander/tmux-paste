@@ -1,9 +1,38 @@
-load("@rules_haskell//haskell:defs.bzl", "haskell_binary")
+load("@rules_haskell//haskell:defs.bzl", "haskell_binary", "haskell_toolchain_library")
+load("@rules_python//python:py_runtime_pair.bzl", "py_runtime_pair")
+
+# Define the Python runtime using the Nix store binary and libraries
+py_runtime(
+    name = "nix_py_runtime",
+    interpreter = "@nix_python3//:bin/python3",
+    files = ["@nix_python3//:files"],
+    python_version = "PY3",
+)
+
+py_runtime_pair(
+    name = "nix_py_runtime_pair",
+    py3_runtime = ":nix_py_runtime",
+)
+
+toolchain(
+    name = "python_toolchain",
+    toolchain = ":nix_py_runtime_pair",
+    toolchain_type = "@rules_python//python:toolchain_type",
+    visibility = ["//visibility:public"],
+)
+
+[haskell_toolchain_library(name = pkg, package = pkg) for pkg in [
+	"base",
+	"streamly-core",
+	"streamly-process",
+]]
 
 haskell_binary(
-    name = "copy_script",
+    name = "tmux_paste",
     srcs = ["Main.hs"],
     deps = [
-	"@streamly//:streamly",
+	":base",
+	":streamly-core",
+	":streamly-process",
     ],
 )
