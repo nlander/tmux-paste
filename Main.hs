@@ -16,6 +16,7 @@ main = do
   waylandPaste <- Command.toBytes "wl-paste --no-newline"
                     & Stream.fold Array.create
   tmuxPaste    <- Command.toBytes "tmux show-buffer"
+                    & Stream.handle (\(_ :: Command.ProcessFailure) -> pure Stream.nil)
                     & Stream.fold Array.create
   if waylandPaste == tmuxPaste
   then
